@@ -1,10 +1,3 @@
-// // const CONTRACT_NAME = "TelegramWallet"
-// // type INCOMING_MESSAGES = ExtensionActionRequest | InternalSignedRequest
-// // type STORAGE = Storage
-// contract TelegramWallet {
-//     incomingMessages: AllowedMessageToWalletV5
-//     storage: Storage
-// }
 import "@stdlib/gas-payments"
 import "c5-register-validation"
 import "errors"
@@ -13,6 +6,7 @@ import "signature"
 import "storage"
 
 const SIZE_SIGNATURE = 512
+const MSG_EXPIRATION = 100
 
 @inline_ref
 fun processExtraActions(extraActions: SnakedExtraActions, isExtension: bool) {
@@ -99,15 +93,15 @@ fun onExternalMessage(inMsgBody: slice) {
 
     var storage = lazy Storage.load();
 
+    acceptExternalMessage();
+
     assert (msg.body.isTelegramSignatureValid()) throw ERROR_INVALID_SIGNATURE;
     assert (
         storage.isSignatureAllowed | storage.extensions.isEmpty()
     ) throw ERROR_SIGNATURE_DISABLED;
     assert (msg.body.request.seqno == storage.seqno) throw ERROR_INVALID_SEQNO;
     assert (msg.body.tgUserId == storage.tgUserId) throw ERROR_INVALID_WALLET_ID;
-    assert (msg.body.authDate + 100 > blockchain.now()) throw ERROR_EXPIRED;
-
-    acceptExternalMessage();
+    assert (msg.body.authDate + MSG_EXPIRATION > blockchain.now()) throw ERROR_EXPIRED;
 
     // Store and commit the seqno increment to prevent replays even if the subsequent requests fail.
     storage.isSignatureAllowed = true;
@@ -135,9 +129,7 @@ fun onInternalMessage(in: InMessage) {
                 return; // don't try to parse it (it will fail), just ignore
             }
 
-            if (!msg.body.isTelegramSignatureValid()) {
-                throw 111;
-            }
+            assert (msg.body.isTelegramSignatureValid()) throw ERROR_INVALID_SIGNATURE;
 
             var storage = lazy Storage.load();
 
@@ -146,7 +138,7 @@ fun onInternalMessage(in: InMessage) {
             ) throw ERROR_SIGNATURE_DISABLED;
             assert (msg.body.request.seqno == storage.seqno) throw ERROR_INVALID_SEQNO;
             assert (msg.body.tgUserId == storage.tgUserId) throw ERROR_INVALID_WALLET_ID;
-            assert (msg.body.authDate + 100 > blockchain.now()) throw ERROR_EXPIRED;
+            assert (msg.body.authDate + MSG_EXPIRATION > blockchain.now()) throw ERROR_EXPIRED;
 
             // Store and commit the seqno increment to prevent replays even if the subsequent requests fail.
             storage.isSignatureAllowed = true;
@@ -171,8 +163,6 @@ fun onInternalMessage(in: InMessage) {
 
             val storage = lazy Storage.load();
             if (!storage.extensions.exists(senderAddrHash)) {
-                // Note that some random contract may have deposited funds with this prefix,
-                // so we accept the funds silently instead of throwing an error (wallet v4 does the same).
                 return;
             }
 
@@ -205,7 +195,6 @@ get fun get_public_key(): int {
     return TelegramPublicKey;
 }
 
-// Returns raw dictionary (or null if empty) where keys are address hashes. Workchains of extensions are same with wallet smart contract workchain
 get fun get_extensions(): map<uint256, bool> {
     val storage = lazy Storage.load();
     return storage.extensions;

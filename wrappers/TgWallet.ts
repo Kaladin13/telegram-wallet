@@ -19,8 +19,6 @@ import {
     toNano,
 } from '@ton/core';
 
-import { sign } from '@ton/crypto';
-
 export type WalletV5Config = {
     signatureAllowed: boolean;
     seqno: number;
@@ -48,74 +46,6 @@ export const Opcodes = {
     auth_signed: 0x7369676e,
     auth_signed_internal: 0x73696e74,
 };
-
-export class WalletId {
-    static readonly versionsSerialisation: Record<WalletId['walletVersion'], number> = {
-        v5: 0,
-    };
-
-    static deserialize(walletId: bigint): WalletId {
-        // const bitReader = new BitReader(
-        //     new BitString(
-        //         typeof walletId === 'bigint' ? Buffer.from(walletId.toString(16), 'hex') : walletId,
-        //         0,
-        //         32
-        //     )
-        // );
-        // const networkGlobalId = bitReader.loadInt(32);
-        // const workChain = bitReader.loadInt(8);
-        // const walletVersionRaw = bitReader.loadUint(8);
-        const subwalletNumber = walletId;
-        //
-        // const walletVersion = Object.entries(this.versionsSerialisation).find(
-        //     ([_, value]) => value === walletVersionRaw
-        // )?.[0] as WalletId['walletVersion'] | undefined;
-        //
-        // if (walletVersion === undefined) {
-        //     throw new Error(
-        //         `Can't deserialize walletId: unknown wallet version ${walletVersionRaw}`
-        //     );
-        // }
-        //
-        return new WalletId({
-            networkGlobalId: 0,
-            workChain: 0,
-            walletVersion: 'v5',
-            subwalletNumber: Number(walletId),
-        });
-    }
-
-    readonly walletVersion: 'v5';
-
-    // -239 is mainnet, -3 is testnet
-    readonly networkGlobalId: number;
-
-    readonly workChain: number;
-
-    readonly subwalletNumber: number;
-
-    readonly serialized: bigint;
-
-    constructor(args?: {
-        networkGlobalId?: number;
-        workChain?: number;
-        subwalletNumber?: number;
-        walletVersion?: 'v5';
-    }) {
-        this.networkGlobalId = args?.networkGlobalId ?? -239;
-        this.workChain = args?.workChain ?? 0;
-        this.subwalletNumber = args?.subwalletNumber ?? 0;
-        this.walletVersion = args?.walletVersion ?? 'v5';
-
-        // const bitBuilder = new BitBuilder(32);
-        // bitBuilder.writeInt(this.networkGlobalId, 32);
-        // bitBuilder.writeInt(this.workChain, 8);
-        // bitBuilder.writeUint(WalletId.versionsSerialisation[this.walletVersion], 8);
-        // bitBuilder.writeUint(this.subwalletNumber, 32);
-
-        this.serialized = BigInt(this.subwalletNumber); // bufferToBigInt(bitBuilder.buffer());
-    }
-}
 
 export class TelegramWallet implements Contract {
     constructor(
@@ -223,11 +153,6 @@ export class TelegramWallet implements Contract {
         } else {
             return -1;
         }
-    }
-
-    async getWalletId(provider: ContractProvider) {
-        const result = await provider.get('get_subwallet_id', []);
-        return WalletId.deserialize(result.stack.readBigNumber());
     }
 
     async getExtensions(provider: ContractProvider) {
