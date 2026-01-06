@@ -23,7 +23,7 @@ describe('TgWallet', () => {
             TelegramWallet.createFromConfig(
                 {
                     signatureAllowed: true,
-                    tgUserId: 964514710n, // my tg
+                    tgUserId: 964514710n, // tg id
                     seqno: 0,
                     extensions: Dictionary.empty(),
                 },
@@ -44,6 +44,9 @@ describe('TgWallet', () => {
     });
 
     it('should check valid signature', async () => {
+        console.log(tgWallet.address.toString({bounceable: false, testOnly: true}));
+        const f = Address.parse('UQBCFxl-tRSfqwl3CDCMNZ3IAVM1SmBVDlcUvju4SZ80mzRk')
+        console.log(f.toString({bounceable: false, testOnly: true}));
         const simpleAction = new ActionSendMsg(
             SendMode.PAY_GAS_SEPARATELY,
             internal({

@@ -93,8 +93,6 @@ fun onExternalMessage(inMsgBody: slice) {
 
     var storage = lazy Storage.load();
 
-    acceptExternalMessage();
-
     assert (msg.body.isTelegramSignatureValid()) throw ERROR_INVALID_SIGNATURE;
     assert (
         storage.isSignatureAllowed | storage.extensions.isEmpty()
@@ -102,6 +100,7 @@ fun onExternalMessage(inMsgBody: slice) {
     assert (msg.body.request.seqno == storage.seqno) throw ERROR_INVALID_SEQNO;
     assert (msg.body.tgUserId == storage.tgUserId) throw ERROR_INVALID_WALLET_ID;
     assert (msg.body.authDate + MSG_EXPIRATION > blockchain.now()) throw ERROR_EXPIRED;
+    acceptExternalMessage();
 
     // Store and commit the seqno increment to prevent replays even if the subsequent requests fail.
     storage.isSignatureAllowed = true;
